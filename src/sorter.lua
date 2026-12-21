@@ -1,6 +1,8 @@
 local Sorter = {}
 Sorter.__index = Sorter          
 
+local BENCHMARK_RUNS = 1000      
+
 local function copyArray(t)
     local c = {}
     for i = 1, #t do c[i] = t[i] end
@@ -43,7 +45,7 @@ function Sorter:makeContext(pause)
     function ctx.swap(i, j)
         s.swaps = s.swaps + 1
         local a, b = s.arr[i], s.arr[j]
-        s.arr[i], s.arr[j] = b, a                      -- Lua multiple assignment
+        s.arr[i], s.arr[j] = b, a                      
         if pause then
             s.highlight = { [i] = "swap", [j] = "swap" }
             s.action = "Swapping " .. a .. " and " .. b
@@ -98,22 +100,30 @@ function Sorter:step()
     end
 end
 
--- Runs the algorithm on a copy with no animation and measures real time
-function Sorter.benchmark(original, algo)
+-- Runs the algorithm once on a copy (no animation) and returns its counters
+local function runOnce(original, algo)
     local s = setmetatable({
         arr = copyArray(original), comparisons = 0, swaps = 0, highlight = {},
     }, Sorter)
-    local ctx = s:makeContext(nil)
+    algo.fn(s:makeContext(nil))
+    return s
+end
 
-    local t0 = os.clock()
-    algo.fn(ctx)
-    local ms = (os.clock() - t0) * 1000
+
+function Sorter.benchmark(original, algo)
+    local result = runOnce(original, algo)       -- counters + check it is sorted
+
+    local t0 = love.timer.getTime()
+    for _ = 1, BENCHMARK_RUNS do
+        runOnce(original, algo)
+    end
+    local ms = (love.timer.getTime() - t0) * 1000 / BENCHMARK_RUNS
 
     return {
-        comparisons = s.comparisons,
-        swaps       = s.swaps,
+        comparisons = result.comparisons,
+        swaps       = result.swaps,
         timeMs      = ms,
-        sorted      = Sorter.isSorted(s.arr),
+        sorted      = Sorter.isSorted(result.arr),
     }
 end
 
