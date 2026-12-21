@@ -25,7 +25,7 @@ local buttons, algoButtons = {}, {}
 local playButton, speedSlider, inputBox
 local fonts = {}
 
-local BARS = { x = 40, y = 205, w = 1020, h = 295 }
+local BARS = { x = 40, y = 205, w = 1020, h = 280 }
 
 local COLORS = {
     bg      = { 0.09, 0.10, 0.13 },
@@ -302,7 +302,7 @@ local function drawInfo()
 
     love.graphics.setFont(fonts.big)
     love.graphics.setColor(COLORS.compare)
-    love.graphics.print(stepText(), BARS.x, 508)
+    love.graphics.print(stepText(), BARS.x, 493)
 
     local status = "Ready"
     if s and s.done then status = "Done"
@@ -312,29 +312,29 @@ local function drawInfo()
     love.graphics.setFont(fonts.normal)
     love.graphics.setColor(COLORS.text)
     love.graphics.print(string.format("Comparisons: %d      Swaps: %d      Status: %s      Numbers: %s",
-        s and s.comparisons or 0, s and s.swaps or 0, status, state.source), BARS.x, 536)
+        s and s.comparisons or 0, s and s.swaps or 0, status, state.source), BARS.x, 521)
 
     love.graphics.setColor(COLORS.sorted)
-    love.graphics.print(state.message, BARS.x, 558)
+    love.graphics.print(state.message, BARS.x, 543)
 end
 
 local function drawResults()
     local cols    = { 0, 160, 240, 320, 450, 580 }
     local headers = { "Algorithm", "Size", "Numbers", "Comparisons", "Swaps", "Time (ms)" }
-    local y = 582
+    local y = 565
 
     love.graphics.setFont(fonts.small)
     love.graphics.setColor(COLORS.muted)
     for c, h in ipairs(headers) do love.graphics.print(h, BARS.x + cols[c], y) end
-    love.graphics.print("(last results from results.csv)", BARS.x + 700, y)
+    love.graphics.print("(last 4 results from results.csv)", BARS.x + 700, y)
 
     love.graphics.setColor(COLORS.text)
     local rows = state.results
-    for i = math.max(1, #rows - 2), #rows do
+    for i = math.max(1, #rows - 3), #rows do
         y = y + 17
         local r = rows[i]
         local values = { r.algorithm, tostring(r.size), r.source, tostring(r.comparisons),
-                         tostring(r.swaps), string.format("%.3f", r.timeMs or 0) }
+                         tostring(r.swaps), string.format("%.4f", r.timeMs or 0) }
         for c, v in ipairs(values) do love.graphics.print(v, BARS.x + cols[c], y) end
     end
 end
