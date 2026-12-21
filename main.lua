@@ -3,8 +3,8 @@ local Algorithms = require("src.algorithms")
 local Sorter     = require("src.sorter")
 local FileIO     = require("src.fileio")
 
-local MAX_BARS    = 30     -- more than this and the numbers do not fit above the bars
-local RANDOM_SIZE = 15
+local MAX_BARS     = 30    -- more than this and the numbers do not fit above the bars
+local DEFAULT_SIZE = 15    -- size of the random array shown when the program starts
 
 local state = {
     arr            = {},        -- numbers currently drawn
@@ -22,7 +22,7 @@ local state = {
 }
 
 local buttons, algoButtons = {}, {}
-local playButton, speedSlider, inputBox
+local playButton, speedSlider, inputBox, sizeBox
 local fonts = {}
 
 local BARS = { x = 40, y = 205, w = 1020, h = 280 }
@@ -75,13 +75,28 @@ end
 -- slider position (0..1) -> 0.5 .. 30 steps per second
 local function speedFromT(t) return 0.5 * 60 ^ t end
 
-local function randomArray()
+local function randomArray(size)
     local arr = {}
-    for i = 1, RANDOM_SIZE do
+    for i = 1, size do
         arr[i] = love.math.random(1, 99)
     end
     setArray(arr, "random")
-    setMessage("Generated " .. RANDOM_SIZE .. " random numbers")
+    setMessage("Generated " .. size .. " random numbers")
+end
+
+-- Reads the size the user typed in the Size box, checks it, then makes the random array
+local function randomFromSizeBox()
+    local size = tonumber(sizeBox.text)
+    if not size or size ~= math.floor(size) then
+        setMessage("Error: type the array size in the Size box (a whole number from 2 to " .. MAX_BARS .. ")")
+        return
+    end
+    if size < 2 or size > MAX_BARS then
+        setMessage("Error: size must be from 2 to " .. MAX_BARS)
+        return
+    end
+    sizeBox.focused = false
+    randomArray(size)
 end
 
 -- Uses the numbers the user typed in the text box
@@ -173,11 +188,13 @@ function love.load()
     end
     algoButtons[1].selected = true
 
-    -- Row 2: numbers (the user types them, or presses Random Array)
-    inputBox = UI.newTextBox(200, 95, 560, 34, "Type numbers, e.g. 5 3 8 1 9  then Enter", useTypedNumbers)
-    table.insert(buttons, UI.newButton("Use Numbers", 770, 95, 150, 34,
+    -- Row 2: numbers (the user types them, or chooses a size for a random array)
+    inputBox = UI.newTextBox(200, 95, 440, 34, "Type numbers, e.g. 5 3 8 1 9  then Enter", useTypedNumbers)
+    table.insert(buttons, UI.newButton("Use Numbers", 650, 95, 130, 34,
         function() useTypedNumbers(inputBox.text) end))
-    table.insert(buttons, UI.newButton("Random Array", 930, 95, 150, 34, randomArray))
+
+    sizeBox = UI.newTextBox(790, 95, 90, 34, "Size", function() randomFromSizeBox() end)
+    table.insert(buttons, UI.newButton("Random Array", 890, 95, 190, 34, randomFromSizeBox))
 
     -- Row 3: run
     playButton = UI.newButton("Start", 200, 140, 130, 34, startOrPause)
@@ -190,9 +207,9 @@ function love.load()
         function(t) return string.format("Speed: %.1f steps/sec", speedFromT(t)) end,
         function(t) state.stepsPerSecond = speedFromT(t) end)
 
-    randomArray()
+    randomArray(DEFAULT_SIZE)
     state.results = FileIO.loadResults()
-    setMessage("Welcome! Choose an algorithm, type numbers or press Random Array, then press Start.")
+    setMessage("Welcome! Type numbers, or type a size and press Random Array, then press Start.")
 end
 
 function love.update(dt)
@@ -237,6 +254,7 @@ local function drawControls()
 
     for _, b in ipairs(buttons) do b:draw() end
     inputBox:draw()
+    sizeBox:draw()
     speedSlider:draw()
 end
 
@@ -349,7 +367,11 @@ function love.draw()
 end
 
 function love.mousepressed(mx, my, button)
-    if inputBox:mousepressed(mx, my, button) then return end
+    -- clicking a box focuses it, clicking anywhere else unfocuses it
+    local inInput = inputBox:mousepressed(mx, my, button)
+    local inSize  = sizeBox:mousepressed(mx, my, button)
+    if inInput or inSize then return end
+
     for _, b in ipairs(buttons) do
         if b:mousepressed(mx, my, button) then return end
     end
@@ -361,7 +383,9 @@ function love.mousereleased()
 end
 
 function love.keypressed(key)
-    if inputBox:keypressed(key) then return end      -- the user is typing in the box
+    -- while the user is typing in a box, keys go to that box only
+    if inputBox:keypressed(key) then return end
+    if sizeBox:keypressed(key) then return end
     if key == "space" then startOrPause() end
     if key == "escape" then love.event.quit() end
 end
@@ -369,4 +393,5 @@ end
 -- Called by LÖVE for every character the user types
 function love.textinput(t)
     inputBox:textinput(t)
+    sizeBox:textinput(t)
 end
