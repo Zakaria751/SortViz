@@ -19,7 +19,7 @@ function FileIO.saveResult(r)
         local ok, err = love.filesystem.write(FileIO.RESULTS_FILE, CSV_HEADER)
         if not ok then return false, err end
     end
-    local line = string.format("%s,%s,%d,%s,%d,%d,%.3f\n",
+        local line = string.format("%s,%s,%d,%s,%d,%d,%.4f\n",
         os.date("%Y-%m-%d %H:%M:%S"), r.algorithm, r.size, r.source,
         r.comparisons, r.swaps, r.timeMs)
     return love.filesystem.append(FileIO.RESULTS_FILE, line)
